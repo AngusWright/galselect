@@ -3,8 +3,16 @@ import argparse
 
 import astropandas as apd
 import numpy as np
+from astropy.io import fits
 
 import galselect
+
+
+def read_catalogue(path):
+    with fits.open(path, memmap=True) as hdus:
+        if "OBJECTS" in hdus:
+            return apd.read_fits(path, hdu=hdus.index_of("OBJECTS"))
+    return apd.read_fits(path)
 
 
 parser = argparse.ArgumentParser()
@@ -80,7 +88,7 @@ if __name__ == "__main__":
     # load the mocks
     print(f"reading mock sample: {args.mock}")
     mock = galselect.MatchingCatalogue(
-        apd.read_fits(args.mock),
+        read_catalogue(args.mock),
         redshift=z_name_mock,
         feature_expressions=feature_expr_mock)
     if args.weights is not None:
@@ -89,7 +97,7 @@ if __name__ == "__main__":
 
     # load the data
     print(f"reading data sample: {args.data}")
-    base=apd.read_fits(args.data)
+    base=read_catalogue(args.data)
     if z_name_data not in base.keys(): 
         print(f"z name {z_name_data} not found in extension 1: trying extension 2")
         #Try the next extension 
